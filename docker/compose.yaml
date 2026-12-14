@@ -1,0 +1,9 @@
+services:
+  drishticaption:
+    image: lavkushp38/drishticaption:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
