@@ -35,5 +35,6 @@ curl.exe -X POST http://127.0.0.1:8000/api/caption -F "image=@.\photo.jpg" -F "b
 Uploads are limited to 10 MB. The attention map is the decoder's 7x7 spatial attention, resized in the browser for display.
 
 ## Screenshot
+<img width="1426" height="830" alt="Screenshot 2026-12-15 040130" src="https://github.com/user-attachments/assets/f295ebba-be09-4f1c-b642-93693a288dc8" />
 
 <!-- Screenshot placeholder: add a screenshot of the running application here. -->
