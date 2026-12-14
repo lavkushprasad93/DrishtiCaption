@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6fa">
+  <meta name="description" content="Explore image captions and the visual attention behind each word.">
+  <title>Image Captioning with Attention</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand-mark" href="/" aria-label="Image Captioning home">
+        <span class="brand-icon" aria-hidden="true">⌁</span>
+        <span>DrishtiCaption</span>
+      </a>
+      <button class="theme-toggle icon-button" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Toggle color theme">
+        <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 15.1A8.4 8.4 0 0 1 8.9 3.9 8.5 8.5 0 1 0 20.1 15.1Z"/></svg>
+      </button>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> A closer look at vision</p>
+        <h1 id="page-title">Image Captioning<br class="desktop-break"> with Attention</h1>
+        <p class="hero-copy">See how a model turns an image into words — one region at a time.</p>
+        <ul class="tech-badges" aria-label="Model technologies">
+          <li>ResNet50</li><li>GRU</li><li>Bahdanau attention</li><li>ONNX Runtime</li>
+        </ul>
+      </section>
+
+      <section class="studio-grid" aria-label="Caption studio">
+        <div class="panel input-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">01 / YOUR IMAGE</p>
+              <h2>Start with a picture</h2>
+            </div>
+            <span class="file-note">JPG, PNG or WebP · up to 10 MB</span>
+          </div>
+
+          <input id="image-input" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-label="Choose an image">
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Choose or drop an image" aria-describedby="dropzone-help">
+            <div id="upload-empty" class="upload-empty">
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32"><path d="M16 21V5m0 0-6 6m6-6 6 6M6 20v6h20v-6"/></svg>
+              </span>
+              <strong>Drop an image here</strong>
+              <span id="dropzone-help">or <span class="text-link">browse files</span> · paste with Ctrl+V</span>
+            </div>
+            <div id="preview-wrap" class="preview-wrap" hidden>
+              <img id="image-preview" alt="Selected image preview">
+              <span class="preview-hint">Ready to explore</span>
+            </div>
+          </div>
+          <div id="file-actions" class="file-actions" hidden>
+            <span id="file-name" class="file-name"></span>
+            <div class="file-action-buttons">
+              <button id="replace-image" class="quiet-button" type="button">Replace</button>
+              <button id="remove-image" class="quiet-button remove-button" type="button">Remove</button>
+            </div>
+          </div>
+
+          <div class="sample-row">
+            <span class="sample-label">Try a sample</span>
+            <div class="sample-buttons" aria-label="Sample images">
+              <button class="sample-button" type="button" data-sample="flickr-demo.jpg">Everyday scene</button>
+              <button class="sample-button" type="button" data-sample="indian-food-demo.jpg">Indian food</button>
+              <button class="sample-button" type="button" data-sample="classical-dance-demo.jpg">Classical dance</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <label class="beam-control" for="beam-width">
+              <span class="control-title">Beam width <button class="info-button" type="button" aria-label="Beam width help" title="A wider beam checks more possible next words. 1 is greedy decoding; wider beams can improve phrasing but take longer.">i</button></span>
+              <span class="beam-value"><span id="beam-value">3</span><span class="beam-caption"> balanced</span></span>
+              <input id="beam-width" type="range" min="1" max="5" step="1" value="3">
+              <span class="range-ends"><span>1 · greedy</span><span>5 · broader search</span></span>
+            </label>
+            <button id="generate-button" class="primary-button" type="button" disabled>
+              <span>Generate caption</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <section id="result-section" class="panel result-panel" aria-labelledby="result-title" hidden>
+          <div class="panel-heading result-heading">
+            <div>
+              <p class="section-kicker">02 / THE MODEL'S STORY</p>
+              <h2 id="result-title">Caption & attention</h2>
+            </div>
+            <button id="cancel-button" class="quiet-button cancel-button" type="button" hidden>Cancel</button>
+          </div>
+          <div id="loading-state" class="loading-state" hidden aria-label="Generating caption">
+            <div class="skeleton-line skeleton-long"></div>
+            <div class="skeleton-line skeleton-short"></div>
+            <div class="loading-message"><span class="spinner" aria-hidden="true"></span><span>Reading the image…</span></div>
+          </div>
+          <div id="error-state" class="error-state" role="alert" hidden>
+            <span class="error-mark" aria-hidden="true">!</span>
+            <div><strong>We couldn't caption that image.</strong><p id="error-message">Please try another image.</p></div>
+            <button id="retry-button" class="quiet-button" type="button">Try again</button>
+          </div>
+          <div id="success-state" hidden>
+            <div class="caption-topline">
+              <span class="caption-label">GENERATED CAPTION</span>
+              <span id="inference-time" class="inference-time"></span>
+            </div>
+            <p id="caption-text" class="caption-text" aria-live="polite"></p>
+            <div class="caption-actions">
+              <button id="copy-button" class="quiet-button copy-button" type="button">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg>
+                <span>Copy caption</span>
+              </button>
+              <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+            </div>
+            <div class="attention-block">
+              <div class="attention-heading">
+                <div><span class="caption-label">WORD-BY-WORD ATTENTION</span><p>Hover or focus a word to see where the model looked.</p></div>
+                <label class="toggle-control"><input id="heatmap-toggle" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span><span>Heatmap</span></label>
+              </div>
+              <div class="attention-visual">
+                <img id="attention-image" alt="Selected image with the model's attention overlay">
+                <canvas id="heatmap-canvas" aria-hidden="true"></canvas>
+                <span id="attention-empty" class="attention-empty" hidden>No word-level attention is available for this caption.</span>
+              </div>
+              <div class="word-list-wrap">
+                <span class="word-list-label">CAPTION WORDS</span>
+                <div id="word-list" class="word-list" aria-label="Caption words"></div>
+              </div>
+              <label class="opacity-control" for="heatmap-opacity"><span>Overlay strength</span><input id="heatmap-opacity" type="range" min="10" max="90" value="58"><span id="opacity-value">58%</span></label>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="history-section" class="history-section" aria-labelledby="history-title" hidden>
+        <div class="section-title-row">
+          <div><p class="section-kicker">YOUR RECENT EXPLORATIONS</p><h2 id="history-title">Caption history</h2></div>
+          <button id="clear-history" class="quiet-button" type="button">Clear history</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <details class="about-section">
+        <summary><span><span class="section-kicker">THE DETAILS</span><strong>How it works & what to expect</strong></span><span class="details-chevron" aria-hidden="true">⌄</span></summary>
+        <div class="about-content">
+          <p class="about-intro">A compact encoder-decoder model converts visual features into a short caption. Explore the attention map to see which image regions influenced each generated word.</p>
+          <ol class="pipeline">
+            <li><span class="step-number">01</span><strong>Image</strong><span>Your photo is resized and prepared for the model.</span></li>
+            <li><span class="step-number">02</span><strong>ResNet50 features</strong><span>ResNet50 describes 49 spatial regions.</span></li>
+            <li><span class="step-number">03</span><strong>Attention + GRU</strong><span>Bahdanau attention and a GRU decoder select words.</span></li>
+            <li><span class="step-number">04</span><strong>Caption</strong><span>The output is generated one word at a time.</span></li>
+          </ol>
+          <div class="limitations"><strong>A note on limitations</strong><p>This is a small research demo, not a general-purpose vision system. It was trained on a small dataset; keyword labels are weak, and some Indian food and dance examples use template captions. Captions can be inaccurate or miss important details.</p></div>
+        </div>
+      </details>
+
+      <footer class="site-footer"><span>Built for curiosity, not certainty.</span><span>Runs locally with ONNX Runtime · CPU</span></footer>
+    </main>
+  </div>
+</body>
+</html>
